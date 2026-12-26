@@ -22,11 +22,11 @@ const FIXED_HOLIDAYS = {
 // [가족 생일·생신 설정] 매년 자동 반복 (양력/음력 지원)
 // ==========================================
 const FAMILY_EVENTS = [
-  { type: 'solar', month: 12, day: 9,  label: '아빠생일',   shortLabel: '아빠' },   // 복떡 아빠 생일 (양력 12/9)
-  { type: 'solar', month: 8,  day: 24, label: '엄마생일',   shortLabel: '엄마' },   // 복떡 엄마 생일 (양력 8/24)
-  { type: 'lunar', month: 10, day: 18, label: '아버지생신', shortLabel: '아버지' }, // 아버지 생신 (음력 10/18)
-  { type: 'lunar', month: 4,  day: 19, label: '어머니생신', shortLabel: '어머니' }, // 어머니 생신 (음력 4/19)
-  { type: 'lunar', month: 11, day: 1,  label: '어머니생신', shortLabel: '어머니' }  // 어머니 생신 (음력 11/1)
+  { type: 'solar', month: 12, day: 9,  label: '아빠생일', shortLabel: '아빠' },     // 복떡 아빠 생일 (양력 12/9)
+  { type: 'solar', month: 8,  day: 24, label: '엄마생일', shortLabel: '엄마' },     // 복떡 엄마 생일 (양력 8/24)
+  { type: 'lunar', month: 10, day: 18, label: '할아버지', shortLabel: '할아버지' }, // 할아버지 생신 (음력 10/18)
+  { type: 'lunar', month: 4,  day: 19, label: '할머니',   shortLabel: '할머니' },   // 할머니 생신 (음력 4/19)
+  { type: 'lunar', month: 11, day: 1,  label: '외할머니', shortLabel: '외할머니' }  // 외할머니 생신 (음력 11/1)
 ];
 
 /**

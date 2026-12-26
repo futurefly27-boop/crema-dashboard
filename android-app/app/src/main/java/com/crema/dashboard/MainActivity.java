@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.net.http.SslError;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,6 +18,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.SslErrorHandler;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -34,7 +36,8 @@ public class MainActivity extends Activity {
 
     private static final String PREFS_NAME = "crema_dashboard_prefs";
     private static final String KEY_SERVER_URL = "server_url";
-    private static final String DEFAULT_URL = "http://192.168.0.39:3000";
+    private static final String DEFAULT_URL = "https://crema-dashboard-zr0z.onrender.com";
+    private static final String ALLOWED_CLOUD_HOST = "crema-dashboard-zr0z.onrender.com";
 
     private WebView webView;
     private String currentUrl;
@@ -113,6 +116,18 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 pushBatteryToWebView();
+            }
+
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                // Android 4.4(2014) 구형 루트 인증서 저장소에 최신 Let's Encrypt CA가 없어
+                // 본인의 Render 클라우드 호스트에 한해 접속을 허용
+                String url = error != null ? error.getUrl() : "";
+                if (url != null && url.indexOf(ALLOWED_CLOUD_HOST) >= 0) {
+                    handler.proceed();
+                } else {
+                    handler.cancel();
+                }
             }
 
             @Override
