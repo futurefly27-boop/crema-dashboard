@@ -1,0 +1,16 @@
+{
+  "name": "crema-dashboard",
+  "version": "1.0.0",
+  "description": "크레마 그랑데(전자잉크, 안드로이드 4.4) 전용 탁상 현황판 웹 애플리케이션",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "korean-lunar-calendar": "^0.4.0"
+  }
+}

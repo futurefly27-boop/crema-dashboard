@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.crema.dashboard'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.crema.dashboard"
+        minSdk 19
+        targetSdk 28
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        debug {
+            // Android 4.4 (API 19) 설치 호환을 위해 v1 서명 반드시 활성화
+            enableV1Signing true
+            enableV2Signing true
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+        }
+        release {
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    // 외부 라이브러리 없이 순수 Android SDK만 사용 (Android 4.4 완벽 호환, 초경량 APK)
+}

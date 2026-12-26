@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>크레마 탁상 현황판</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="dashboard">
+    <!-- 상단 (약 28%): 상태바 + 왼쪽 2/5 디데이 + 오른쪽 3/5 시계 -->
+    <div class="section-row section-clock">
+      <div class="section-cell clock-cell">
+        <div class="top-bar">
+          <div id="top-location" class="top-location">대전광역시 신탄진동</div>
+          <div id="top-updated" class="top-updated">업데이트 대기 중</div>
+        </div>
+        <div class="hero-table">
+          <!-- 왼쪽 2/5 (40%): 아기 D-Day -->
+          <div id="dday-col" class="dday-col">
+            <div id="dday-title" class="dday-title">복떡이</div>
+            <div id="dday-value" class="dday-value">D---</div>
+            <div id="dday-sub" class="dday-sub"></div>
+          </div>
+          <!-- 오른쪽 3/5 (60%): 디지털 시계 + 날짜 -->
+          <div id="clock-col" class="clock-col">
+            <div id="clock-time" class="clock-time">--:--</div>
+            <div id="clock-date" class="clock-date">----년 --월 --일 -요일</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 중단 (약 34%): 오늘의 날씨 + 일주일 날씨 -->
+    <div class="section-row section-weather">
+      <div class="section-cell weather-cell">
+        <!-- 윗줄: 오늘의 날씨 -->
+        <div class="weather-today">
+          <div class="today-left">
+            <div class="today-main-table">
+              <div id="today-icon" class="today-icon-cell"></div>
+              <div class="today-temp-cell">
+                <div id="today-temp" class="today-temp">--&deg;</div>
+                <div id="today-label" class="today-label">불러오는 중</div>
+              </div>
+            </div>
+          </div>
+          <div class="today-right">
+            <table class="today-stats-table" cellspacing="0" cellpadding="0">
+              <tr>
+                <td class="stat-box">
+                  <div class="stat-title">최저 / 최고</div>
+                  <div class="stat-value"><span id="today-min">--&deg;</span> / <span id="today-max">--&deg;</span></div>
+                </td>
+                <td class="stat-box">
+                  <div class="stat-title">강수확률</div>
+                  <div class="stat-value" id="today-rain">--%</div>
+                </td>
+                <td class="stat-box stat-box-last">
+                  <div class="stat-title">습도</div>
+                  <div class="stat-value" id="today-humidity">--%</div>
+                </td>
+              </tr>
+            </table>
+            <div class="today-dust-line">
+              <span id="badge-pm10" class="dust-badge">미세 --</span>
+              <span id="badge-pm25" class="dust-badge">초미세 --</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 아랫줄: 일주일 날씨 (오늘 포함 7칸) -->
+        <div class="weather-weekly">
+          <table class="weekly-table" cellspacing="0" cellpadding="0">
+            <tr id="weekly-row">
+              <td class="weekly-loading" colspan="7">주간 예보 불러오는 중...</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 하단 (약 38%): 이번 달 달력 (공휴일·24절기·음력 1일 포함) -->
+    <div class="section-row section-calendar">
+      <div class="section-cell calendar-cell">
+        <div class="calendar-header">
+          <div id="calendar-title" class="calendar-title">----년 --월</div>
+          <div id="calendar-month-en" class="calendar-month-en"></div>
+        </div>
+        <table class="calendar-table" cellspacing="0" cellpadding="0">
+          <thead>
+            <tr>
+              <th class="sun-header">일</th>
+              <th>월</th>
+              <th>화</th>
+              <th>수</th>
+              <th>목</th>
+              <th>금</th>
+              <th>토</th>
+            </tr>
+          </thead>
+          <tbody id="calendar-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

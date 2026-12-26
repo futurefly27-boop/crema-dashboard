@@ -1,0 +1,571 @@
+/* ============================================================
+   크레마 그랑데 (1080x1440, 3:4 세로, 안드로이드 4.4 WebView)
+   전자잉크 고대비 미니멀 흑백 스타일시트
+   - CSS Grid, gap, CSS 변수, 애니메이션 미사용
+   - 비율: 상단 25% (2:3 디데이+시계) / 중단 33% (날씨) / 하단 42% (달력)
+   ============================================================ */
+
+* {
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background-color: #FFFFFF;
+  color: #000000;
+  font-family: "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic", "Droid Sans Fallback", "Roboto", sans-serif;
+  overflow: hidden;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 전체 3단 컨테이너 (25% / 33% / 42%) */
+.dashboard {
+  display: table;
+  width: 100%;
+  height: 100%;
+  table-layout: fixed;
+  background-color: #FFFFFF;
+}
+
+/* PC 가로 화면에서 미리 볼 때 3:4 크레마 비율로 깔끔하게 중앙 정렬 */
+@media (min-aspect-ratio: 4/5) {
+  body {
+    background-color: #E8E8E8;
+  }
+  .dashboard {
+    max-width: 75vh;
+    margin: 0 auto;
+    border-left: 2px solid #000000;
+    border-right: 2px solid #000000;
+  }
+}
+
+.section-row {
+  display: table-row;
+  width: 100%;
+}
+
+.section-cell {
+  display: table-cell;
+  width: 100%;
+  vertical-align: middle;
+  padding: 8px 20px;
+}
+
+/* ==================== 1. 상단: 2/5 디데이 + 3/5 시계 (25%) ==================== */
+.section-clock {
+  height: 25%;
+}
+
+.clock-cell {
+  vertical-align: middle;
+  border-bottom: 2px solid #000000;
+  padding-top: 8px;
+  padding-bottom: 10px;
+}
+
+.top-bar {
+  display: table;
+  width: 100%;
+  margin-bottom: 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid #000000;
+}
+
+.top-location {
+  display: table-cell;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.top-updated {
+  display: table-cell;
+  text-align: right;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.hero-table {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+
+/* 왼쪽 2/5 (40%): 아기 D-Day */
+.dday-col {
+  display: table-cell;
+  width: 40%;
+  vertical-align: middle;
+  text-align: center;
+  padding-right: 12px;
+  border-right: 2px solid #000000;
+}
+
+.dday-title {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1.5px solid #000000;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+  margin-bottom: 6px;
+}
+
+.dday-heart {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  vertical-align: -1px;
+  margin-left: 3px;
+}
+
+.dday-value {
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1.0;
+  letter-spacing: -1.5px;
+}
+
+.dday-sub {
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 오른쪽 3/5 (60%): 시계 + 날짜 */
+.clock-col {
+  display: table-cell;
+  width: 60%;
+  vertical-align: middle;
+  text-align: center;
+  padding-left: 12px;
+}
+
+.clock-col-full {
+  width: 100%;
+  padding-left: 0;
+}
+
+.clock-time {
+  font-size: 72px;
+  font-weight: 800;
+  line-height: 0.96;
+  letter-spacing: -2px;
+  color: #000000;
+}
+
+.clock-date {
+  margin-top: 7px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: #000000;
+}
+
+/* ==================== 2. 중단: 날씨 (33%) ==================== */
+.section-weather {
+  height: 33%;
+}
+
+.weather-cell {
+  border-bottom: 2px solid #000000;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+/* 윗줄: 오늘의 날씨 */
+.weather-today {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #000000;
+}
+
+.today-left {
+  display: table-cell;
+  width: 42%;
+  vertical-align: middle;
+}
+
+.today-main-table {
+  display: table;
+  width: 100%;
+}
+
+.today-icon-cell {
+  display: table-cell;
+  width: 54px;
+  vertical-align: middle;
+  text-align: center;
+}
+
+.today-icon-cell svg {
+  width: 50px;
+  height: 50px;
+  display: block;
+  margin: 0 auto;
+}
+
+.today-temp-cell {
+  display: table-cell;
+  vertical-align: middle;
+  padding-left: 8px;
+}
+
+.today-temp {
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.0;
+  letter-spacing: -1px;
+}
+
+.today-label {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.today-right {
+  display: table-cell;
+  width: 58%;
+  vertical-align: middle;
+  text-align: right;
+  padding-left: 8px;
+}
+
+.today-stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 7px;
+}
+
+.stat-box {
+  text-align: center;
+  padding: 0 5px;
+  border-right: 1px solid #000000;
+}
+
+.stat-box-last {
+  border-right: none;
+  padding-right: 0;
+}
+
+.stat-title {
+  font-size: 10px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.stat-value {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.today-dust-line {
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: right;
+}
+
+.dust-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  margin-left: 5px;
+  border: 1.5px solid #000000;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  background-color: #FFFFFF;
+  color: #000000;
+}
+
+/* 미세먼지 나쁨/매우나쁨 반전 강조 */
+.dust-badge-bad {
+  background-color: #000000;
+  color: #FFFFFF;
+}
+
+/* 아랫줄: 일주일 날씨 (7칸 균등 배치) */
+.weather-weekly {
+  width: 100%;
+  padding-top: 9px;
+}
+
+.weekly-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.weekly-table td {
+  width: 14.2857%;
+  text-align: center;
+  vertical-align: top;
+  padding: 1px 1px;
+  border-right: 1px dotted #000000;
+}
+
+.weekly-table td:last-child {
+  border-right: none;
+}
+
+.weekly-loading {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 14px 0;
+  border-right: none !important;
+}
+
+.weekly-day {
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 3px;
+  height: 17px;
+  line-height: 17px;
+}
+
+.weekly-day-today {
+  display: inline-block;
+  padding: 0 6px;
+  background-color: #000000;
+  color: #FFFFFF;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.weekly-icon {
+  margin: 2px auto 3px auto;
+}
+
+.weekly-icon svg {
+  width: 26px;
+  height: 26px;
+  display: block;
+  margin: 0 auto;
+}
+
+.weekly-temps {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.weekly-min {
+  font-weight: 500;
+}
+
+.weekly-rain {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* ==================== 3. 하단: 달력 (42%) ==================== */
+.section-calendar {
+  height: 42%;
+}
+
+.calendar-cell {
+  vertical-align: top;
+  padding-top: 9px;
+  padding-bottom: 8px;
+}
+
+.calendar-header {
+  display: table;
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.calendar-title {
+  display: table-cell;
+  font-size: 17px;
+  font-weight: 800;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.calendar-month-en {
+  display: table-cell;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-align: right;
+  vertical-align: bottom;
+}
+
+.calendar-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.calendar-table th {
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+  padding: 3px 0 4px 0;
+  border-top: 2px solid #000000;
+  border-bottom: 1px solid #000000;
+}
+
+.calendar-table th.sun-header {
+  text-decoration: underline;
+}
+
+.calendar-table td {
+  text-align: center;
+  vertical-align: top;
+  padding: 2px 1px 1px 1px;
+  height: 35px;
+}
+
+.cal-day-num {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  line-height: 22px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  border-radius: 50%;
+}
+
+/* 일요일 또는 공휴일 구분: 굵은 밑줄 */
+.cal-sun .cal-day-num,
+.cal-holiday .cal-day-num {
+  border-radius: 0;
+  border-bottom: 2.5px solid #000000;
+  line-height: 20px;
+}
+
+/* 오늘 날짜: 검정 원형 반전 강조 */
+.cal-today .cal-day-num {
+  background-color: #000000;
+  color: #FFFFFF;
+  border: 1.5px solid #000000;
+  border-radius: 50%;
+  line-height: 19px;
+}
+
+/* 공휴일 · 24절기 · 음력 1일 보조 라벨 */
+.cal-sub {
+  margin-top: 1px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.05;
+  height: 10px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* ==================== 세로 높이가 낮은 창/브라우저 대응 ==================== */
+@media (max-height: 700px) {
+  .section-cell { padding: 6px 16px; }
+  .top-bar { margin-bottom: 5px; padding-bottom: 3px; }
+  .dday-title { font-size: 12px; padding: 1px 8px; margin-bottom: 4px; }
+  .dday-value { font-size: 34px; }
+  .dday-sub { font-size: 11px; margin-top: 3px; }
+  .clock-time { font-size: 60px; }
+  .clock-date { font-size: 13px; margin-top: 4px; }
+  .weather-today { padding-bottom: 6px; }
+  .today-icon-cell { width: 46px; }
+  .today-icon-cell svg { width: 42px; height: 42px; }
+  .today-temp { font-size: 32px; }
+  .today-label { font-size: 11px; }
+  .today-stats-table { margin-bottom: 5px; }
+  .weather-weekly { padding-top: 6px; }
+  .weekly-icon svg { width: 22px; height: 22px; }
+  .calendar-header { margin-bottom: 4px; }
+  .calendar-title { font-size: 15px; }
+  .calendar-table th { font-size: 11px; padding: 2px 0 3px 0; }
+  .calendar-table td { height: 29px; padding: 1px 1px; }
+  .cal-day-num { width: 19px; height: 19px; line-height: 19px; font-size: 12px; }
+  .cal-sun .cal-day-num, .cal-holiday .cal-day-num { line-height: 17px; }
+  .cal-today .cal-day-num { line-height: 16px; }
+  .cal-sub { font-size: 8px; height: 9px; }
+}
+
+/* ==================== 화면 해상도별 자동 크기 조절 ==================== */
+/* 크레마 WebView가 고배율(3x, CSS 폭 ~360px)로 렌더링할 때 */
+@media (max-width: 440px) {
+  .section-cell { padding: 5px 10px; }
+  .top-bar { margin-bottom: 5px; padding-bottom: 3px; }
+  .top-location { font-size: 10px; }
+  .top-updated { font-size: 9px; }
+  .dday-col { padding-right: 7px; }
+  .dday-title { font-size: 11px; padding: 1px 7px; margin-bottom: 3px; }
+  .dday-heart { width: 10px; height: 10px; }
+  .dday-value { font-size: 28px; }
+  .dday-sub { font-size: 9px; margin-top: 3px; }
+  .clock-col { padding-left: 7px; }
+  .clock-time { font-size: 48px; }
+  .clock-date { font-size: 11px; margin-top: 4px; }
+  .today-icon-cell { width: 38px; }
+  .today-icon-cell svg { width: 34px; height: 34px; }
+  .today-temp { font-size: 28px; }
+  .today-label { font-size: 10px; }
+  .stat-title { font-size: 8px; }
+  .stat-value { font-size: 10px; }
+  .dust-badge { font-size: 9px; padding: 2px 5px; margin-left: 3px; }
+  .weekly-day { font-size: 9px; height: 14px; line-height: 14px; }
+  .weekly-icon svg { width: 18px; height: 18px; }
+  .weekly-temps { font-size: 9px; }
+  .weekly-rain { font-size: 8px; }
+  .calendar-title { font-size: 14px; }
+  .calendar-month-en { font-size: 9px; }
+  .calendar-table th { font-size: 10px; padding: 2px 0; }
+  .calendar-table td { height: 25px; padding: 1px 1px; }
+  .cal-day-num { width: 18px; height: 18px; line-height: 18px; font-size: 11px; }
+  .cal-sun .cal-day-num, .cal-holiday .cal-day-num { line-height: 16px; border-bottom-width: 2px; }
+  .cal-today .cal-day-num { line-height: 15px; }
+  .cal-sub { font-size: 7.5px; height: 8px; margin-top: 1px; }
+}
+
+/* 크레마 WebView가 1x(CSS 폭 1080px, 높이 1440px)로 직접 렌더링할 때 */
+@media (min-width: 900px) and (min-height: 1100px) {
+  .section-cell { padding: 16px 38px; }
+  .top-bar { margin-bottom: 14px; padding-bottom: 8px; border-bottom-width: 2px; }
+  .top-location { font-size: 23px; }
+  .top-updated { font-size: 20px; }
+  .dday-col { padding-right: 24px; border-right-width: 3px; }
+  .dday-title { font-size: 28px; padding: 4px 18px; border-width: 3px; border-radius: 22px; margin-bottom: 12px; }
+  .dday-heart { width: 24px; height: 24px; vertical-align: -3px; margin-left: 6px; }
+  .dday-value { font-size: 84px; letter-spacing: -3px; }
+  .dday-sub { font-size: 22px; margin-top: 10px; }
+  .clock-col { padding-left: 24px; }
+  .clock-time { font-size: 144px; letter-spacing: -4px; }
+  .clock-date { font-size: 30px; margin-top: 12px; }
+  .today-icon-cell { width: 106px; }
+  .today-icon-cell svg { width: 96px; height: 96px; }
+  .today-temp { font-size: 78px; }
+  .today-label { font-size: 24px; margin-top: 6px; }
+  .stat-title { font-size: 18px; margin-bottom: 4px; }
+  .stat-value { font-size: 26px; }
+  .dust-badge { font-size: 22px; padding: 6px 15px; border-width: 3px; border-radius: 24px; margin-left: 10px; }
+  .weekly-day { font-size: 22px; height: 32px; line-height: 32px; margin-bottom: 6px; }
+  .weekly-day-today { font-size: 20px; line-height: 28px; padding: 0 12px; border-radius: 14px; }
+  .weekly-icon svg { width: 48px; height: 48px; }
+  .weekly-temps { font-size: 22px; }
+  .weekly-rain { font-size: 17px; margin-top: 4px; }
+  .calendar-title { font-size: 34px; }
+  .calendar-month-en { font-size: 22px; letter-spacing: 3px; }
+  .calendar-table th { font-size: 23px; padding: 7px 0; border-top-width: 3px; border-bottom-width: 2px; }
+  .calendar-table td { height: 70px; padding: 4px 2px 2px 2px; }
+  .cal-day-num { width: 44px; height: 44px; line-height: 44px; font-size: 27px; }
+  .cal-sun .cal-day-num, .cal-holiday .cal-day-num { border-bottom-width: 4px; line-height: 40px; }
+  .cal-today .cal-day-num { line-height: 40px; }
+  .cal-sub { font-size: 17px; height: 20px; margin-top: 3px; }
+}
