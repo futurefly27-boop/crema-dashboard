@@ -534,6 +534,73 @@
   }
 
   /**
+   * 배터리 아이콘 SVG 생성 (20% 이하는 반전 강조용 흰색 스트로크)
+   */
+  function getBatterySvg(level, isCharging, isLow) {
+    var fg = isLow ? '#FFFFFF' : '#000000';
+    var pct = level < 0 ? 0 : (level > 100 ? 100 : level);
+    var fillWidth = Math.round((pct / 100) * 16);
+
+    var svg = '<svg class="battery-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 14">';
+    svg += '<rect x="1" y="1" width="20" height="12" rx="2" ry="2" fill="none" stroke="' + fg + '" stroke-width="2"></rect>';
+    svg += '<rect x="22" y="4" width="3" height="6" rx="1" ry="1" fill="' + fg + '"></rect>';
+    if (fillWidth > 0) {
+      svg += '<rect x="3" y="3" width="' + fillWidth + '" height="8" fill="' + fg + '"></rect>';
+    }
+    svg += '</svg>';
+    return svg;
+  }
+
+  /**
+   * 크레마 APK(또는 지원 브라우저)로부터 배터리 잔량 수신 및 표시
+   */
+  function renderBattery(level, isCharging) {
+    var el = document.getElementById('top-battery');
+    if (!el || level === null || level === undefined || level < 0) {
+      return;
+    }
+    var rounded = Math.round(level);
+    var isLow = !isCharging && rounded <= 20;
+    var chargeMark = isCharging ? ' +' : '';
+    el.className = isLow ? 'top-battery top-battery-low' : 'top-battery';
+    el.innerHTML = getBatterySvg(rounded, isCharging, isLow) + rounded + '%' + chargeMark;
+    el.style.display = 'inline-block';
+  }
+
+  // Android MainActivity에서 호출할 전역 콜백
+  window.updateCremaBattery = function (level, isCharging) {
+    renderBattery(level, isCharging);
+  };
+
+  /**
+   * 초기 배터리 조회 (CremaApp 브리지 우선, 일반 브라우저는 getBattery 폴백)
+   */
+  function initBattery() {
+    if (window.CremaApp && typeof window.CremaApp.getBatteryLevel === 'function') {
+      try {
+        var lvl = window.CremaApp.getBatteryLevel();
+        var chg = typeof window.CremaApp.isCharging === 'function' ? window.CremaApp.isCharging() : false;
+        if (lvl >= 0) {
+          renderBattery(lvl, chg);
+        }
+      } catch (e) {
+        // 브리지 호출 실패 시 무시
+      }
+      return;
+    }
+    if (navigator && typeof navigator.getBattery === 'function') {
+      navigator.getBattery().then(function (battery) {
+        var update = function () {
+          renderBattery(battery.level * 100, battery.charging);
+        };
+        update();
+        battery.addEventListener('levelchange', update);
+        battery.addEventListener('chargingchange', update);
+      });
+    }
+  }
+
+  /**
    * 상단 새로고침 버튼 이벤트 연결
    */
   function bindRefreshButton() {
@@ -549,6 +616,7 @@
    * 초기 실행
    */
   function init() {
+    initBattery();
     bindRefreshButton();
     bindCalendarButtons();
     startClockLoop();

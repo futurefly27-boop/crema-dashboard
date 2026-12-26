@@ -99,6 +99,33 @@ html, body {
   vertical-align: middle;
 }
 
+.top-battery {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 6px;
+  border: 1.5px solid #000000;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 16px;
+  vertical-align: middle;
+  background-color: #FFFFFF;
+  color: #000000;
+}
+
+.top-battery-low {
+  background-color: #000000;
+  color: #FFFFFF;
+}
+
+.battery-svg {
+  display: inline-block;
+  width: 18px;
+  height: 11px;
+  vertical-align: -1px;
+  margin-right: 3px;
+}
+
 .refresh-btn {
   display: inline-block;
   width: 24px;
@@ -616,6 +643,8 @@ html, body {
   .top-bar { margin-bottom: 18px; padding-bottom: 10px; border-bottom-width: 2px; }
   .top-location { font-size: 24px; }
   .top-updated { font-size: 21px; }
+  .top-battery { font-size: 19px; line-height: 28px; padding: 2px 10px; border-width: 2.5px; border-radius: 6px; margin-right: 14px; }
+  .battery-svg { width: 30px; height: 18px; vertical-align: -2px; margin-right: 6px; }
   .refresh-btn { width: 42px; height: 38px; margin-left: 12px; border-width: 2.5px; border-radius: 8px; }
   .refresh-btn svg { width: 26px; height: 26px; }
   .dday-col { padding-right: 26px; border-right-width: 3px; }

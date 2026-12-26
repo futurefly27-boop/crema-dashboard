@@ -2,15 +2,21 @@ package com.crema.dashboard;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -21,6 +27,7 @@ import android.widget.LinearLayout;
  * 크레마 그랑데 (Android 4.4 KitKat, API 19) 전용 탁상 현황판 앱
  * - 상단 상태바/주소창 완전 숨김 (전체화면)
  * - 앱 실행 중 화면 자동 꺼짐 방지 (FLAG_KEEP_SCREEN_ON)
+ * - 기기 배터리 잔량(%) 및 충전 상태를 웹 화면으로 실시간 전달
  * - 화면 길게 누르기 또는 뒤로가기 버튼으로 서버 주소 변경 및 새로고침 가능
  */
 public class MainActivity extends Activity {
@@ -31,6 +38,29 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private String currentUrl;
+    private int batteryLevel = -1;
+    private boolean batteryCharging = false;
+    private boolean receiverRegistered = false;
+
+    private final BroadcastReceiver batteryReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            updateBatteryFromIntent(intent);
+            pushBatteryToWebView();
+        }
+    };
+
+    private class CremaBridge {
+        @JavascriptInterface
+        public int getBatteryLevel() {
+            return batteryLevel;
+        }
+
+        @JavascriptInterface
+        public boolean isCharging() {
+            return batteryCharging;
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,6 +79,12 @@ public class MainActivity extends Activity {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         currentUrl = prefs.getString(KEY_SERVER_URL, DEFAULT_URL);
 
+        // 초기 배터리 상태 읽기
+        Intent stickyBattery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (stickyBattery != null) {
+            updateBatteryFromIntent(stickyBattery);
+        }
+
         webView = new WebView(this);
         webView.setBackgroundColor(Color.WHITE);
         webView.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
@@ -64,11 +100,19 @@ public class MainActivity extends Activity {
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
 
+        webView.addJavascriptInterface(new CremaBridge(), "CremaApp");
+
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 view.loadUrl(url);
                 return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                pushBatteryToWebView();
             }
 
             @Override
@@ -94,6 +138,27 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         applyImmersiveMode();
+        if (!receiverRegistered) {
+            Intent sticky = registerReceiver(batteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            receiverRegistered = true;
+            if (sticky != null) {
+                updateBatteryFromIntent(sticky);
+                pushBatteryToWebView();
+            }
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (receiverRegistered) {
+            try {
+                unregisterReceiver(batteryReceiver);
+            } catch (IllegalArgumentException ignored) {
+                // 이미 해제된 경우 무시
+            }
+            receiverRegistered = false;
+        }
     }
 
     @Override
@@ -106,8 +171,35 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        // 뒤로가기 버튼으로 설정/새로고침 메뉴 열기
         showSettingsDialog();
+    }
+
+    private void updateBatteryFromIntent(Intent intent) {
+        if (intent == null) return;
+        int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+        int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+        if (level >= 0 && scale > 0) {
+            batteryLevel = Math.round((level * 100.0f) / scale);
+        }
+        int status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+        batteryCharging = (status == BatteryManager.BATTERY_STATUS_CHARGING
+                || status == BatteryManager.BATTERY_STATUS_FULL);
+    }
+
+    private void pushBatteryToWebView() {
+        if (webView == null || batteryLevel < 0) return;
+        final String js = "if (window.updateCremaBattery) { window.updateCremaBattery("
+                + batteryLevel + ", " + (batteryCharging ? "true" : "false") + "); }";
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+                    webView.evaluateJavascript(js, null);
+                } else {
+                    webView.loadUrl("javascript:" + js);
+                }
+            }
+        });
     }
 
     private void applyImmersiveMode() {
