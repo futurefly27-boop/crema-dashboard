@@ -32,8 +32,9 @@
   /**
    * 안드로이드 4.4에서도 깨지지 않는 흑백 인라인 SVG 하트 아이콘
    */
-  function getHeartSvg() {
-    return '<svg class="dday-heart" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#000000">' +
+  function getHeartSvg(cls) {
+    var className = cls || 'dday-heart';
+    return '<svg class="' + className + '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#000000">' +
       '<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>' +
       '</svg>';
   }
@@ -299,11 +300,14 @@
             classes.push('cal-today');
           }
           var classAttr = classes.length > 0 ? ' class="' + classes.join(' ') + '"' : '';
-          var subText = (meta && meta.label) ? meta.label : '&nbsp;';
+          var subClass = (meta && meta.isBirthday) ? 'cal-sub cal-sub-birthday' : 'cal-sub';
+          var subText = (meta && meta.label)
+            ? (meta.isBirthday ? meta.label + getHeartSvg('cal-heart') : meta.label)
+            : '&nbsp;';
 
           html += '<td' + classAttr + '>' +
             '<span class="cal-day-num">' + dayCounter + '</span>' +
-            '<div class="cal-sub">' + subText + '</div>' +
+            '<div class="' + subClass + '">' + subText + '</div>' +
             '</td>';
           dayCounter++;
         }

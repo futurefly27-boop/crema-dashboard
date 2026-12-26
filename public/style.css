@@ -560,15 +560,28 @@ html, body {
   line-height: 23px;
 }
 
-/* 공휴일 · 24절기 · 음력 1일 보조 라벨 */
+/* 공휴일 · 24절기 · 음력 1일 · 가족 생일 보조 라벨 */
 .cal-sub {
   margin-top: 2px;
   font-size: 10px;
   font-weight: 700;
   line-height: 1.05;
-  height: 11px;
+  height: 12px;
   overflow: hidden;
   white-space: nowrap;
+  letter-spacing: -0.4px;
+}
+
+.cal-sub-birthday {
+  font-weight: 800;
+}
+
+.cal-heart {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  vertical-align: -1px;
+  margin-left: 1px;
 }
 
 /* ==================== 세로 높이가 낮은 창/브라우저 대응 ==================== */
@@ -678,4 +691,5 @@ html, body {
   .cal-sun .cal-day-num, .cal-holiday .cal-day-num { border-bottom-width: 4px; line-height: 46px; }
   .cal-today .cal-day-num { line-height: 46px; }
   .cal-sub { font-size: 19px; height: 22px; margin-top: 4px; }
+  .cal-heart { width: 16px; height: 16px; vertical-align: -2px; margin-left: 2px; }
 }

@@ -18,6 +18,17 @@ const FIXED_HOLIDAYS = {
   '12-25': '성탄절'
 };
 
+// ==========================================
+// [가족 생일·생신 설정] 매년 자동 반복 (양력/음력 지원)
+// ==========================================
+const FAMILY_EVENTS = [
+  { type: 'solar', month: 12, day: 9,  label: '아빠생일',   shortLabel: '아빠' },   // 복떡 아빠 생일 (양력 12/9)
+  { type: 'solar', month: 8,  day: 24, label: '엄마생일',   shortLabel: '엄마' },   // 복떡 엄마 생일 (양력 8/24)
+  { type: 'lunar', month: 10, day: 18, label: '아버지생신', shortLabel: '아버지' }, // 아버지 생신 (음력 10/18)
+  { type: 'lunar', month: 4,  day: 19, label: '어머니생신', shortLabel: '어머니' }, // 어머니 생신 (음력 4/19)
+  { type: 'lunar', month: 11, day: 1,  label: '어머니생신', shortLabel: '어머니' }  // 어머니 생신 (음력 11/1)
+];
+
 /**
  * UTC 밀리초 타임스탬프 기준 태양 시황경(0~360도) 계산 (Jean Meeus 근사식)
  * 1900~2100년 한국(KST) 24절기 날짜 판정에 충분한 정밀도
@@ -108,7 +119,28 @@ function getHolidayName(year, month, day, lunar) {
 }
 
 /**
- * 해당 연/월의 모든 날짜에 대한 공휴일, 24절기, 음력 1일 정보 생성
+ * 특정 양력/음력 날짜에 해당하는 가족 생일·생신 목록 반환
+ */
+function getFamilyEventsForDate(month, day, lunar) {
+  const matched = [];
+  for (let i = 0; i < FAMILY_EVENTS.length; i++) {
+    const ev = FAMILY_EVENTS[i];
+    if (ev.type === 'solar' && ev.month === month && ev.day === day) {
+      matched.push(ev);
+    } else if (
+      ev.type === 'lunar' &&
+      !lunar.intercalation &&
+      lunar.month === ev.month &&
+      lunar.day === ev.day
+    ) {
+      matched.push(ev);
+    }
+  }
+  return matched;
+}
+
+/**
+ * 해당 연/월의 모든 날짜에 대한 가족 생일, 공휴일, 24절기, 음력 1일 정보 생성
  */
 function getMonthCalendarMeta(year, month) {
   const daysInMonth = new Date(year, month, 0).getDate();
@@ -118,15 +150,23 @@ function getMonthCalendarMeta(year, month) {
     const lunar = getLunarDate(year, month, d);
     const holiday = getHolidayName(year, month, d, lunar);
     const solarTerm = getSolarTermForDate(year, month, d);
+    const familyEvents = getFamilyEventsForDate(month, d, lunar);
 
     let lunarFirst = null;
     if (lunar.day === 1) {
       lunarFirst = (lunar.intercalation ? '윤' : '음') + lunar.month + '.1';
     }
 
-    // 표시 우선순위: 공휴일 > 24절기 > 음력 매월 1일
+    // 표시 우선순위: 가족 생일 > 공휴일 > 24절기 > 음력 매월 1일
     let subLabel = '';
-    if (holiday) {
+    let isBirthday = false;
+    if (familyEvents.length === 1) {
+      subLabel = familyEvents[0].label;
+      isBirthday = true;
+    } else if (familyEvents.length > 1) {
+      subLabel = familyEvents.map((e) => e.shortLabel).join('·');
+      isBirthday = true;
+    } else if (holiday) {
       subLabel = holiday;
     } else if (solarTerm) {
       subLabel = solarTerm;
@@ -134,9 +174,10 @@ function getMonthCalendarMeta(year, month) {
       subLabel = lunarFirst;
     }
 
-    if (holiday || subLabel) {
+    if (holiday || isBirthday || subLabel) {
       days[String(d)] = {
         isHoliday: Boolean(holiday),
+        isBirthday: isBirthday,
         label: subLabel
       };
     }
