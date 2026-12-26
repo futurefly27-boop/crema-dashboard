@@ -11,12 +11,16 @@
     'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
     'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
   ];
-  var WEATHER_REFRESH_MS = 15 * 60 * 1000; // 날씨 15분 갱신
-  var FULL_RELOAD_MS = 30 * 60 * 1000;     // 전자잉크 잔상 방지 30분 전체 새로고침
+  var WEATHER_REFRESH_MS = 30 * 60 * 1000; // 날씨 30분 갱신
+  var FULL_RELOAD_MS = 60 * 60 * 1000;     // 전자잉크 잔상 방지 1시간 전체 새로고침
+  var CAL_AUTO_RETURN_MS = 2 * 60 * 1000;  // 다른 달 조회 후 2분 지나면 이번 달로 자동 복귀
 
   var lastRenderedDateKey = '';
-  var calendarMeta = null;
+  var calendarMetaCache = {};
   var currentDdayConfig = null;
+  var viewYear = null;
+  var viewMonth = null; // 0 ~ 11
+  var calReturnTimer = null;
 
   /**
    * 1자리 숫자를 2자리 문자열로 변환 (예: 6 -> '06')
@@ -210,8 +214,10 @@
     var dateKey = year + '-' + month + '-' + date;
     if (dateKey !== lastRenderedDateKey) {
       lastRenderedDateKey = dateKey;
-      renderCalendar(now);
-      fetchCalendarMeta(year, month);
+      viewYear = year;
+      viewMonth = month - 1;
+      renderCalendar(viewYear, viewMonth);
+      fetchCalendarMeta(viewYear, viewMonth + 1);
       if (currentDdayConfig) {
         renderDday(currentDdayConfig);
       }
@@ -236,12 +242,12 @@
   }
 
   /**
-   * 하단 이번 달 달력 렌더링 (공휴일·24절기·음력 1일 표시)
+   * 하단 달력 렌더링 (이전/다음 달 이동 + 공휴일·24절기·음력 1일 표시)
    */
-  function renderCalendar(today) {
-    var year = today.getFullYear();
-    var month = today.getMonth(); // 0 ~ 11
-    var todayDate = today.getDate();
+  function renderCalendar(year, month) {
+    var now = new Date();
+    var isCurrentMonth = (year === now.getFullYear() && month === now.getMonth());
+    var todayDate = now.getDate();
 
     var titleEl = document.getElementById('calendar-title');
     if (titleEl) {
@@ -253,16 +259,26 @@
       monthEnEl.innerHTML = MONTH_EN[month] || '';
     }
 
+    var todayBtn = document.getElementById('cal-today-btn');
+    if (todayBtn) {
+      todayBtn.style.display = isCurrentMonth ? 'none' : 'inline-block';
+    }
+
     var firstDayOfWeek = new Date(year, month, 1).getDay(); // 0(일) ~ 6(토)
     var daysInMonth = new Date(year, month + 1, 0).getDate();
-    var metaDays = (calendarMeta && calendarMeta.year === year && calendarMeta.month === (month + 1) && calendarMeta.days)
-      ? calendarMeta.days
-      : {};
+    var cacheKey = year + '-' + (month + 1);
+    var metaObj = calendarMetaCache[cacheKey];
+    var metaDays = (metaObj && metaObj.days) ? metaObj.days : {};
 
     var html = '';
     var dayCounter = 1;
     var totalCells = firstDayOfWeek + daysInMonth;
     var totalRows = Math.ceil(totalCells / 7);
+
+    var calTable = document.getElementById('calendar-table');
+    if (calTable) {
+      calTable.className = totalRows >= 6 ? 'calendar-table cal-rows-6' : 'calendar-table cal-rows-5';
+    }
 
     for (var row = 0; row < totalRows; row++) {
       html += '<tr>';
@@ -279,7 +295,7 @@
           if (meta && meta.isHoliday) {
             classes.push('cal-holiday');
           }
-          if (dayCounter === todayDate) {
+          if (isCurrentMonth && dayCounter === todayDate) {
             classes.push('cal-today');
           }
           var classAttr = classes.length > 0 ? ' class="' + classes.join(' ') + '"' : '';
@@ -302,6 +318,64 @@
   }
 
   /**
+   * 달력 월 이동 (delta: -1 이전 달, +1 다음 달, 0 오늘로 복귀)
+   */
+  function changeCalendarMonth(delta) {
+    var now = new Date();
+    if (delta === 0 || viewYear === null || viewMonth === null) {
+      viewYear = now.getFullYear();
+      viewMonth = now.getMonth();
+    } else {
+      var d = new Date(viewYear, viewMonth + delta, 1);
+      viewYear = d.getFullYear();
+      viewMonth = d.getMonth();
+    }
+
+    renderCalendar(viewYear, viewMonth);
+
+    var cacheKey = viewYear + '-' + (viewMonth + 1);
+    if (!calendarMetaCache[cacheKey]) {
+      fetchCalendarMeta(viewYear, viewMonth + 1);
+    }
+
+    // 다른 달을 보고 있다면 3분 후 자동으로 이번 달로 복귀
+    if (calReturnTimer) {
+      clearTimeout(calReturnTimer);
+      calReturnTimer = null;
+    }
+    if (viewYear !== now.getFullYear() || viewMonth !== now.getMonth()) {
+      calReturnTimer = setTimeout(function () {
+        changeCalendarMonth(0);
+      }, CAL_AUTO_RETURN_MS);
+    }
+  }
+
+  /**
+   * 달력 이전/다음/오늘 버튼 이벤트 연결
+   */
+  function bindCalendarButtons() {
+    var prevBtn = document.getElementById('cal-prev');
+    var nextBtn = document.getElementById('cal-next');
+    var todayBtn = document.getElementById('cal-today-btn');
+
+    if (prevBtn) {
+      prevBtn.onclick = function () {
+        changeCalendarMonth(-1);
+      };
+    }
+    if (nextBtn) {
+      nextBtn.onclick = function () {
+        changeCalendarMonth(1);
+      };
+    }
+    if (todayBtn) {
+      todayBtn.onclick = function () {
+        changeCalendarMonth(0);
+      };
+    }
+  }
+
+  /**
    * 백엔드(/api/calendar)에서 공휴일·24절기·음력 1일 정보 가져오기
    */
   function fetchCalendarMeta(year, month) {
@@ -312,8 +386,11 @@
     xhr.onreadystatechange = function () {
       if (xhr.readyState === 4 && xhr.status >= 200 && xhr.status < 300) {
         try {
-          calendarMeta = JSON.parse(xhr.responseText);
-          renderCalendar(new Date());
+          var parsed = JSON.parse(xhr.responseText);
+          calendarMetaCache[year + '-' + month] = parsed;
+          if (viewYear === year && viewMonth === (month - 1)) {
+            renderCalendar(viewYear, viewMonth);
+          }
         } catch (e) {
           // 파싱 실패 시 기본 달력 유지
         }
@@ -457,9 +534,23 @@
   }
 
   /**
+   * 상단 새로고침 버튼 이벤트 연결
+   */
+  function bindRefreshButton() {
+    var refreshBtn = document.getElementById('btn-refresh');
+    if (refreshBtn) {
+      refreshBtn.onclick = function () {
+        window.location.reload(true);
+      };
+    }
+  }
+
+  /**
    * 초기 실행
    */
   function init() {
+    bindRefreshButton();
+    bindCalendarButtons();
     startClockLoop();
     fetchWeather();
 

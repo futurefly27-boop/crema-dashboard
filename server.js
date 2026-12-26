@@ -11,7 +11,7 @@ const LOCATION_NAME = process.env.LOCATION_NAME || '대전광역시 신탄진동
 const LATITUDE = Number(process.env.LATITUDE) || 36.4496;
 const LONGITUDE = Number(process.env.LONGITUDE) || 127.4310;
 const TIMEZONE = process.env.TIMEZONE || 'Asia/Seoul';
-const CACHE_DURATION_MS = 15 * 60 * 1000; // 15분 캐시
+const CACHE_DURATION_MS = 30 * 60 * 1000; // 30분 캐시
 
 // [아기 D-Day 설정] 출산 후 name, targetDate, mode('born')만 바꾸면 자동 전환됩니다.
 const DDAY_CONFIG = {
