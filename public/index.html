@@ -120,6 +120,20 @@
     </div>
   </div>
 
+  <!-- 날짜 터치 시 일정 추가/수정/삭제 모달 -->
+  <div id="memo-modal" class="memo-modal" style="display:none;">
+    <div class="memo-modal-box">
+      <div id="memo-modal-date" class="memo-modal-date">----년 --월 --일</div>
+      <div id="memo-modal-info" class="memo-modal-info" style="display:none;"></div>
+      <input id="memo-input" class="memo-input" type="text" maxlength="20" placeholder="일정 입력 (예: 산부인과, 예방접종)">
+      <div class="memo-modal-actions">
+        <button id="memo-save-btn" class="memo-btn memo-btn-primary" type="button">저장</button>
+        <button id="memo-delete-btn" class="memo-btn" type="button" style="display:none;">삭제</button>
+        <button id="memo-close-btn" class="memo-btn" type="button">닫기</button>
+      </div>
+    </div>
+  </div>
+
   <script src="/app.js"></script>
 </body>
 </html>

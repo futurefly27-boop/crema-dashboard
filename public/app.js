@@ -14,6 +14,7 @@
   var WEATHER_REFRESH_MS = 30 * 60 * 1000; // 날씨 30분 갱신
   var FULL_RELOAD_MS = 60 * 60 * 1000;     // 전자잉크 잔상 방지 1시간 전체 새로고침
   var CAL_AUTO_RETURN_MS = 2 * 60 * 1000;  // 다른 달 조회 후 2분 지나면 이번 달로 자동 복귀
+  var MEMO_STORAGE_KEY = 'crema_calendar_memos_v1';
 
   var lastRenderedDateKey = '';
   var calendarMetaCache = {};
@@ -21,12 +22,50 @@
   var viewYear = null;
   var viewMonth = null; // 0 ~ 11
   var calReturnTimer = null;
+  var selectedMemoDateKey = null;
+  var userMemos = {};
 
   /**
    * 1자리 숫자를 2자리 문자열로 변환 (예: 6 -> '06')
    */
   function pad2(num) {
     return num < 10 ? '0' + num : '' + num;
+  }
+
+  /**
+   * HTML 특수문자 이스케이프 (일정 메모 안전 표시)
+   */
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /**
+   * 기기 localStorage에서 사용자 일정 불러오기/저장하기
+   */
+  function loadUserMemos() {
+    try {
+      var raw = window.localStorage.getItem(MEMO_STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          userMemos = parsed;
+        }
+      }
+    } catch (e) {
+      userMemos = {};
+    }
+  }
+
+  function saveUserMemos() {
+    try {
+      window.localStorage.setItem(MEMO_STORAGE_KEY, JSON.stringify(userMemos));
+    } catch (e) {
+      // 저장 공간 오류 시 무시
+    }
   }
 
   /**
@@ -300,12 +339,24 @@
             classes.push('cal-today');
           }
           var classAttr = classes.length > 0 ? ' class="' + classes.join(' ') + '"' : '';
-          var subClass = (meta && meta.isBirthday) ? 'cal-sub cal-sub-birthday' : 'cal-sub';
-          var subText = (meta && meta.label)
-            ? (meta.isBirthday ? meta.label + getHeartSvg('cal-heart') : meta.label)
-            : '&nbsp;';
+          var memoDateKey = year + '-' + pad2(month + 1) + '-' + pad2(dayCounter);
+          var memoText = userMemos[memoDateKey] || '';
+          var subClass = 'cal-sub';
+          var subText = '&nbsp;';
 
-          html += '<td' + classAttr + '>' +
+          if (memoText) {
+            subClass = 'cal-sub cal-sub-memo';
+            subText = escapeHtml(memoText);
+          } else if (meta && meta.label) {
+            if (meta.isBirthday) {
+              subClass = 'cal-sub cal-sub-birthday';
+              subText = meta.label + getHeartSvg('cal-heart');
+            } else {
+              subText = meta.label;
+            }
+          }
+
+          html += '<td' + classAttr + ' data-date="' + memoDateKey + '">' +
             '<span class="cal-day-num">' + dayCounter + '</span>' +
             '<div class="' + subClass + '">' + subText + '</div>' +
             '</td>';
@@ -318,6 +369,128 @@
     var bodyEl = document.getElementById('calendar-body');
     if (bodyEl) {
       bodyEl.innerHTML = html;
+      var cells = bodyEl.getElementsByTagName('td');
+      for (var c = 0; c < cells.length; c++) {
+        var dateAttr = cells[c].getAttribute('data-date');
+        if (dateAttr) {
+          cells[c].onclick = (function (dk) {
+            return function () {
+              openMemoModal(dk);
+            };
+          })(dateAttr);
+        }
+      }
+    }
+  }
+
+  /**
+   * 날짜 터치 시 일정 입력 모달 열기
+   */
+  function openMemoModal(dateKey) {
+    selectedMemoDateKey = dateKey;
+    var modal = document.getElementById('memo-modal');
+    var dateEl = document.getElementById('memo-modal-date');
+    var infoEl = document.getElementById('memo-modal-info');
+    var inputEl = document.getElementById('memo-input');
+    var deleteBtn = document.getElementById('memo-delete-btn');
+
+    var d = parseYmd(dateKey);
+    if (dateEl && d) {
+      dateEl.innerHTML = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + DAY_NAMES[d.getDay()] + ')';
+    }
+
+    // 해당 날짜의 공휴일/절기/가족 생일 안내 표시
+    var cacheKey = d ? (d.getFullYear() + '-' + (d.getMonth() + 1)) : '';
+    var metaObj = calendarMetaCache[cacheKey];
+    var dayMeta = (metaObj && metaObj.days && d) ? metaObj.days[String(d.getDate())] : null;
+    if (infoEl) {
+      if (dayMeta && dayMeta.label) {
+        infoEl.innerHTML = dayMeta.isBirthday ? dayMeta.label + getHeartSvg('cal-heart') : dayMeta.label;
+        infoEl.style.display = 'inline-block';
+      } else {
+        infoEl.style.display = 'none';
+      }
+    }
+
+    var existing = userMemos[dateKey] || '';
+    if (inputEl) {
+      inputEl.value = existing;
+    }
+    if (deleteBtn) {
+      deleteBtn.style.display = existing ? 'inline-block' : 'none';
+    }
+
+    // 입력 중에는 달력 자동 복귀 타이머 일시 정지
+    if (calReturnTimer) {
+      clearTimeout(calReturnTimer);
+      calReturnTimer = null;
+    }
+
+    if (modal) {
+      modal.style.display = 'block';
+    }
+    if (inputEl) {
+      inputEl.focus();
+    }
+  }
+
+  function closeMemoModal() {
+    var modal = document.getElementById('memo-modal');
+    if (modal) {
+      modal.style.display = 'none';
+    }
+    selectedMemoDateKey = null;
+
+    // 다른 달을 보고 있다면 자동 복귀 타이머 재시작
+    var now = new Date();
+    if (viewYear !== null && viewMonth !== null && (viewYear !== now.getFullYear() || viewMonth !== now.getMonth())) {
+      calReturnTimer = setTimeout(function () {
+        changeCalendarMonth(0);
+      }, CAL_AUTO_RETURN_MS);
+    }
+  }
+
+  function bindMemoModal() {
+    var saveBtn = document.getElementById('memo-save-btn');
+    var deleteBtn = document.getElementById('memo-delete-btn');
+    var closeBtn = document.getElementById('memo-close-btn');
+    var inputEl = document.getElementById('memo-input');
+
+    function handleSave() {
+      if (!selectedMemoDateKey || !inputEl) return;
+      var text = inputEl.value.replace(/^\s+|\s+$/g, '');
+      if (text.length > 0) {
+        userMemos[selectedMemoDateKey] = text;
+      } else {
+        delete userMemos[selectedMemoDateKey];
+      }
+      saveUserMemos();
+      renderCalendar(viewYear, viewMonth);
+      closeMemoModal();
+    }
+
+    if (saveBtn) {
+      saveBtn.onclick = handleSave;
+    }
+    if (deleteBtn) {
+      deleteBtn.onclick = function () {
+        if (!selectedMemoDateKey) return;
+        delete userMemos[selectedMemoDateKey];
+        saveUserMemos();
+        renderCalendar(viewYear, viewMonth);
+        closeMemoModal();
+      };
+    }
+    if (closeBtn) {
+      closeBtn.onclick = closeMemoModal;
+    }
+    if (inputEl) {
+      inputEl.onkeydown = function (e) {
+        var evt = e || window.event;
+        if (evt && evt.keyCode === 13) {
+          handleSave();
+        }
+      };
     }
   }
 
@@ -620,9 +793,11 @@
    * 초기 실행
    */
   function init() {
+    loadUserMemos();
     initBattery();
     bindRefreshButton();
     bindCalendarButtons();
+    bindMemoModal();
     startClockLoop();
     fetchWeather();
 
