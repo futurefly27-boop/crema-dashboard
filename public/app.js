@@ -12,7 +12,10 @@
     'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
   ];
   var WEATHER_REFRESH_MS = 30 * 60 * 1000; // 날씨 30분 갱신
-  var FULL_RELOAD_MS = 60 * 60 * 1000;     // 전자잉크 잔상 방지 1시간 전체 새로고침
+  var WEATHER_RETRY_MS = 30 * 1000;        // 날씨 실패 시 30초 뒤 자동 재시도
+  var KEEP_ALIVE_MS = 10 * 60 * 1000;      // 10분마다 Render 절전 방지용 초경량 핑
+  var FULL_RELOAD_MS = 60 * 60 * 1000;     // 전자잉크 잔상 방지 1시간 안전 새로고침
+  var RELOAD_RETRY_MS = 2 * 60 * 1000;     // 새로고침 전 서버 미응답 시 2분 뒤 재시도
   var CAL_AUTO_RETURN_MS = 2 * 60 * 1000;  // 다른 달 조회 후 2분 지나면 이번 달로 자동 복귀
   var MEMO_STORAGE_KEY = 'crema_calendar_memos_v1';
 
@@ -22,6 +25,7 @@
   var viewYear = null;
   var viewMonth = null; // 0 ~ 11
   var calReturnTimer = null;
+  var weatherRetryTimer = null;
   var selectedMemoDateKey = null;
   var userMemos = {};
 
@@ -676,13 +680,19 @@
   }
 
   /**
-   * 백엔드(/api/weather)에서 날씨 JSON 가져오기 (순수 XMLHttpRequest)
+   * 백엔드(/api/weather)에서 날씨 JSON 가져오기 (실패 시 30초 뒤 자동 재시도)
    */
   function fetchWeather() {
+    if (weatherRetryTimer) {
+      clearTimeout(weatherRetryTimer);
+      weatherRetryTimer = null;
+    }
+
     var xhr = new XMLHttpRequest();
     var url = '/api/weather?_t=' + new Date().getTime();
 
     xhr.open('GET', url, true);
+    xhr.timeout = 35000;
     xhr.onreadystatechange = function () {
       if (xhr.readyState === 4) {
         if (xhr.status >= 200 && xhr.status < 300) {
@@ -691,16 +701,74 @@
             renderWeather(json);
           } catch (e) {
             setWeatherError('데이터 형식 오류');
+            scheduleWeatherRetry();
           }
         } else {
           setWeatherError('날씨 연결 대기 중');
+          scheduleWeatherRetry();
         }
       }
     };
     xhr.onerror = function () {
       setWeatherError('네트워크 연결 확인');
+      scheduleWeatherRetry();
+    };
+    xhr.ontimeout = function () {
+      setWeatherError('서버 깨우는 중...');
+      scheduleWeatherRetry();
     };
     xhr.send(null);
+  }
+
+  function scheduleWeatherRetry() {
+    if (weatherRetryTimer) return;
+    weatherRetryTimer = setTimeout(function () {
+      weatherRetryTimer = null;
+      fetchWeather();
+    }, WEATHER_RETRY_MS);
+  }
+
+  /**
+   * 10분마다 /health 초경량 핑 (Render 무료 서버 절전 방지, 화면 깜빡임 없음)
+   */
+  function pingServerHealth(onOk, onFail) {
+    var done = false;
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/health?_t=' + new Date().getTime(), true);
+    xhr.timeout = 35000;
+    function finish(ok) {
+      if (done) return;
+      done = true;
+      if (ok && onOk) onOk();
+      if (!ok && onFail) onFail();
+    }
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState === 4) {
+        finish(xhr.status >= 200 && xhr.status < 300);
+      }
+    };
+    xhr.onerror = function () {
+      finish(false);
+    };
+    xhr.ontimeout = function () {
+      finish(false);
+    };
+    xhr.send(null);
+  }
+
+  /**
+   * 전자잉크 잔상 방지용 안전 새로고침
+   * - 서버가 응답할 때만 새로고침하여 밤새 에러 화면으로 빠지는 문제 방지
+   */
+  function safeFullReload() {
+    pingServerHealth(
+      function () {
+        window.location.reload(true);
+      },
+      function () {
+        setTimeout(safeFullReload, RELOAD_RETRY_MS);
+      }
+    );
   }
 
   function setWeatherError(message) {
@@ -801,13 +869,16 @@
     startClockLoop();
     fetchWeather();
 
-    // 15분마다 날씨 갱신
+    // 30분마다 날씨 갱신
     setInterval(fetchWeather, WEATHER_REFRESH_MS);
 
-    // 30분마다 전자잉크 잔상 방지용 전체 새로고침
-    setTimeout(function () {
-      window.location.reload(true);
-    }, FULL_RELOAD_MS);
+    // 10분마다 Render 절전 방지용 초경량 핑
+    setInterval(function () {
+      pingServerHealth(null, null);
+    }, KEEP_ALIVE_MS);
+
+    // 1시간마다 서버 정상 응답 확인 후 안전 전체 새로고침
+    setTimeout(safeFullReload, FULL_RELOAD_MS);
   }
 
   if (document.readyState === 'complete' || document.readyState === 'interactive') {
